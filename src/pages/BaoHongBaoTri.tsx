@@ -153,11 +153,11 @@ export function BaoHongBaoTri() {
                   {waitingAssets.map((asset) => (
                     <li key={asset.code}>
                       <div className="two-line-cell">
-                        <b>{asset.name}</b>
+                        <b title={asset.name}>{asset.name}</b>
                         <span>{asset.code}</span>
                       </div>
                       <button
-                        className="button primary"
+                        className="button soft"
                         onClick={() => openDamageForm(asset)}
                       >
                         Báo hỏng
