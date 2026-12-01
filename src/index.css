@@ -3002,6 +3002,19 @@ tbody tr:hover {
   flex-direction: column;
   gap: 7px;
 }
+/* Ô chọn tài sản có tìm kiếm trong form Tạo yêu cầu trả (modals/FormYeuCauTra.tsx) */
+.return-form-body > label:first-child {
+  position: relative;
+}
+.return-form-body .asset-combobox input {
+  min-height: 0;
+  padding: 0 2px;
+  border: 0;
+}
+.return-suggestions {
+  top: 68px;
+  max-height: 260px;
+}
 .return-form-body label > span,
 .recall-form-grid label > span,
 .recall-form-grid .condition-picker > span {

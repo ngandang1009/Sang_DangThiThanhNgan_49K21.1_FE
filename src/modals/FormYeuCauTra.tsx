@@ -32,13 +32,23 @@ export function FormYeuCauTra({
   // STATE riêng của hộp thoại (giá trị các ô nhập, thông báo lỗi…).
   // Chỉ tồn tại khi hộp thoại đang mở; đóng rồi mở lại sẽ về giá trị ban đầu.
   const [assetCode, setAssetCode] = useState("");
+  // assetQuery: chữ đang gõ để tìm tài sản; listOpen: đang mở danh sách gợi ý
+  const [assetQuery, setAssetQuery] = useState("");
+  const [listOpen, setListOpen] = useState(false);
   const [expectedDate, setExpectedDate] = useState("");
   const [note, setNote] = useState("");
   // behalfReason: lý do quản lý trả thay (chỉ dùng khi onBehalf)
   const [behalfReason, setBehalfReason] = useState("");
   const [error, setError] = useState("");
   const [confirmCancel, setConfirmCancel] = useState(false);
-  const dirty = !!assetCode || !!expectedDate || !!note.trim() || !!behalfReason;
+  const selected = availableAssets.find((asset) => asset.code === assetCode) || null;
+  // Lọc gợi ý theo mã, tên tài sản và (khi trả thay) tên nhân viên đang sử dụng
+  const suggestions = availableAssets.filter((asset) =>
+    `${asset.code} ${asset.name} ${onBehalf ? asset.user : ""}`
+      .toLowerCase()
+      .includes(assetQuery.trim().toLowerCase()),
+  );
+  const dirty = !!assetCode || !!assetQuery || !!expectedDate || !!note.trim() || !!behalfReason;
   const requestClose = () => (dirty ? setConfirmCancel(true) : onClose());
   // GIAO DIỆN: lớp nền mờ (modal-backdrop) phủ cả màn hình, bấm ra ngoài khung → onClose (đóng).
   // Khung hộp thoại có onMouseDown={(event) => event.stopPropagation()} để bấm bên trong không bị đóng.
@@ -89,19 +99,67 @@ export function FormYeuCauTra({
             <span>
               Tài sản cần trả <i>*</i>
             </span>
-            <select value={assetCode} onChange={(event) => setAssetCode(event.target.value)}>
-              <option value="">
-                {onBehalf
-                  ? "Chọn tài sản đang giao cho nhân viên"
-                  : "Chọn tài sản đang được giao cho tôi"}
-              </option>
-              {availableAssets.map((asset) => (
-                <option value={asset.code} key={asset.code}>
-                  {asset.code} — {asset.name}
-                  {onBehalf ? ` · ${asset.user}` : ""}
-                </option>
-              ))}
-            </select>
+            {/* Ô CHỌN TÀI SẢN CÓ TÌM KIẾM: gõ mã/tên tài sản (trả thay: cả tên nhân viên) để lọc danh sách */}
+            <div className="asset-combobox">
+              <BieuTuong name="search" size={17} />
+              <input
+                value={selected ? `${selected.code} — ${selected.name}` : assetQuery}
+                onChange={(event) => {
+                  setAssetCode("");
+                  setAssetQuery(event.target.value);
+                  setListOpen(true);
+                }}
+                onFocus={() => setListOpen(true)}
+                onBlur={() => window.setTimeout(() => setListOpen(false), 150)}
+                placeholder={
+                  onBehalf
+                    ? "Tìm theo mã, tên tài sản hoặc tên nhân viên"
+                    : "Tìm theo mã hoặc tên tài sản đang được giao cho tôi"
+                }
+              />
+              {(selected || assetQuery) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAssetCode("");
+                    setAssetQuery("");
+                  }}
+                >
+                  <BieuTuong name="close" size={15} />
+                </button>
+              )}
+            </div>
+            {!selected && listOpen && (
+              <div className="asset-suggestions return-suggestions">
+                {suggestions.length ? (
+                  suggestions.map((asset) => (
+                    <button
+                      type="button"
+                      key={asset.code}
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => {
+                        setAssetCode(asset.code);
+                        setAssetQuery("");
+                        setListOpen(false);
+                        (document.activeElement as HTMLElement | null)?.blur();
+                      }}
+                    >
+                      <span>
+                        <b>{asset.name}</b>
+                        <small>{asset.code}</small>
+                      </span>
+                      {onBehalf && <small>{asset.user}</small>}
+                    </button>
+                  ))
+                ) : (
+                  <p>
+                    {availableAssets.length
+                      ? "Không tìm thấy tài sản. Vui lòng kiểm tra lại thông tin tìm kiếm."
+                      : "Không có tài sản phù hợp để tạo yêu cầu trả."}
+                  </p>
+                )}
+              </div>
+            )}
           </label>
           {/* Lý do trả thay: chỉ hiện với Quản lý tài sản */}
           {onBehalf && (
