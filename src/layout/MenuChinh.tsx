@@ -19,48 +19,7 @@ export function MenuChinh() {
     showToast,
     goToAssets,
     visibleMenus,
-    isManager,
-    isTechnician,
-    borrowRequests,
-    handoverSlips,
-    pendingSlipRequests,
-    pendingRecallRequests,
-    employeeOwnedHandoverSlips,
-    damageReports,
-    effectiveAssets,
-    openDamageAssetCodes,
   } = useApp();
-
-  // SỐ VIỆC CẦN XỬ LÝ hiện thành chấm đỏ có số trên menu, để không bỏ sót việc:
-  //   - Quản lý tài sản: yêu cầu mượn Chờ duyệt, yêu cầu chờ lập phiếu, phiếu Không xác nhận,
-  //     yêu cầu chờ thu hồi, tài sản Chờ bảo trì chưa có yêu cầu báo hỏng
-  //   - Nhân viên bảo trì: yêu cầu báo hỏng Chờ tiếp nhận
-  //   - Nhân viên: phiếu bàn giao của mình đang Chờ xác nhận
-  const todo: Record<string, number> = isManager
-    ? {
-        "Yêu cầu mượn tài sản": borrowRequests.filter((item) => item.status === "Chờ duyệt").length,
-        "Yêu cầu chờ lập phiếu": pendingSlipRequests.length,
-        "Phiếu bàn giao": handoverSlips.filter((slip) => slip.status === "Không xác nhận").length,
-        "Yêu cầu chờ thu hồi": pendingRecallRequests.length,
-        "Báo hỏng & bảo trì": effectiveAssets.filter(
-          (asset) => asset.status === "Chờ bảo trì" && !openDamageAssetCodes.has(asset.code),
-        ).length,
-      }
-    : isTechnician
-      ? {
-          "Báo hỏng & bảo trì": damageReports.filter((item) => item.status === "Chờ tiếp nhận")
-            .length,
-        }
-      : {
-          "Bàn giao tài sản": employeeOwnedHandoverSlips.filter(
-            (slip) => slip.status === "Chờ xác nhận",
-          ).length,
-        };
-  // Mục cha (có menu con) = tổng số việc của các mục con
-  const countOf = (label: string, children?: string[]) =>
-    (todo[label] || 0) + (children || []).reduce((sum, child) => sum + (todo[child] || 0), 0);
-  const Badge = ({ value }: { value: number }) =>
-    value > 0 ? <b className="nav-badge">{value > 99 ? "99+" : value}</b> : null;
 
   return (
     <nav className="main-nav">
@@ -117,7 +76,6 @@ export function MenuChinh() {
                 }}
               >
                 {item.label}
-                <Badge value={countOf(item.label, item.children)} />
                 {item.children && <BieuTuong name="down" size={14} />}
               </button>
               {/* DANH SÁCH CON: hiện khi mục đang được mở.
@@ -155,7 +113,6 @@ export function MenuChinh() {
                       }}
                     >
                       <span>{child}</span>
-                      <Badge value={todo[child] || 0} />
                       <BieuTuong name="chevron" size={14} />
                     </button>
                   ))}
