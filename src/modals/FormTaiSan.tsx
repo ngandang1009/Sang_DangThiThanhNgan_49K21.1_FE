@@ -7,6 +7,7 @@ import { formatMoney, todayIso } from "../data/db";
 import type { Asset } from "../data/types";
 import { BieuTuong } from "../components/BieuTuong";
 import { NhanTrangThai } from "../components/NhanTrangThai";
+import { HopXacNhan } from "../components/HopXacNhan";
 import { formatInputDate, toInputDate } from "../utils/format";
 
 // Hộp thoại là một component nhận dữ liệu qua PROPS từ layout/CacHopThoai.tsx:
@@ -55,6 +56,16 @@ export function FormTaiSan({
   const [condition, setCondition] = useState<"Tốt" | "Hư hỏng">(asset?.condition || "Tốt");
   const [location, setLocation] = useState(asset?.location || "");
   const [error, setError] = useState("");
+  // Hủy khi đã nhập/sửa dữ liệu → hỏi "Hủy thao tác?" trước khi đóng
+  const [confirmCancel, setConfirmCancel] = useState(false);
+  const dirty =
+    name !== (asset?.name || "") ||
+    assetType !== (asset?.type || "") ||
+    date !== toInputDate(asset?.date) ||
+    price !== (asset?.price.replace(/[^\d]/g, "") || "") ||
+    condition !== (asset?.condition || "Tốt") ||
+    location !== (asset?.location || "");
+  const requestClose = () => (dirty ? setConfirmCancel(true) : onClose());
 
   // Chạy khi bấm nút chính: kiểm tra dữ liệu nhập → sai thì hiện lỗi,
   // đúng thì gọi hàm của component cha để lưu.
@@ -91,7 +102,7 @@ export function FormTaiSan({
   // GIAO DIỆN: lớp nền mờ (modal-backdrop) phủ cả màn hình, bấm ra ngoài khung → onClose (đóng).
   // Khung hộp thoại có onMouseDown={(event) => event.stopPropagation()} để bấm bên trong không bị đóng.
   return (
-    <div className="modal-backdrop" onMouseDown={onClose}>
+    <div className="modal-backdrop" onMouseDown={requestClose}>
       <form
         className="modal form-modal"
         onMouseDown={(event) => event.stopPropagation()}
@@ -104,7 +115,7 @@ export function FormTaiSan({
             <span className="modal-kicker">{mode === "add" ? "TÀI SẢN MỚI" : asset?.code}</span>
             <h2>{mode === "add" ? "Thêm tài sản" : "Cập nhật thông tin tài sản"}</h2>
           </div>
-          <button type="button" className="icon-button" onClick={onClose} aria-label="Đóng">
+          <button type="button" className="icon-button" onClick={requestClose} aria-label="Đóng">
             <BieuTuong name="close" />
           </button>
         </div>
@@ -239,7 +250,7 @@ export function FormTaiSan({
         </div>
         {/* CUỐI HỘP THOẠI: các nút thao tác (Hủy / nút chính) */}
         <div className="modal-footer">
-          <button type="button" className="button secondary" onClick={onClose}>
+          <button type="button" className="button secondary" onClick={requestClose}>
             Hủy
           </button>
           <button className="button primary" type="submit">
@@ -247,6 +258,16 @@ export function FormTaiSan({
             Lưu tài sản
           </button>
         </div>
+        {/* Hỏi "Hủy thao tác?" khi đóng lúc form đang có dữ liệu chưa lưu */}
+        {confirmCancel && (
+          <HopXacNhan
+            title="Hủy thao tác?"
+            message="Bạn có chắc chắn muốn hủy thao tác? Thông tin chưa lưu sẽ bị mất."
+            confirmLabel="Xác nhận hủy"
+            onClose={() => setConfirmCancel(false)}
+            onConfirm={onClose}
+          />
+        )}
       </form>
     </div>
   );

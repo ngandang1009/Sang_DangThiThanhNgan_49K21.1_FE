@@ -30,10 +30,10 @@ export function HopXacNhan({
         <p>{message}</p>
         {/* Nút Hủy → onClose; nút xác nhận → onConfirm */}
         <div className="modal-footer">
-          <button className="button secondary" onClick={onClose}>
+          <button type="button" className="button secondary" onClick={onClose}>
             Hủy
           </button>
-          <button className="button primary" onClick={onConfirm}>
+          <button type="button" className="button primary" onClick={onConfirm}>
             {confirmLabel}
           </button>
         </div>
